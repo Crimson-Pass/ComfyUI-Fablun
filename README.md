@@ -1,8 +1,8 @@
 # ComfyUI-Fablun
 
-Official ComfyUI custom nodes for [Fablun](https://fablun.com) — one API key and shared USD balance for **H3 Pro Object & Character Video Swap (`$0.025/s`)** plus frontier video & image models (**H3 Max, MAGI-2, Seedance 2.5, Kling 4.0, Veo 3.1, FLUX 3, GPT Image 2, Nano Banana**).
+Official ComfyUI custom nodes for [Fablun](https://fablun.com/?utm_source=github&utm_medium=plugin&utm_campaign=comfyui) — one API key and shared USD balance for **H3 Pro Object & Character Video Swap (`$0.025/s`)** plus frontier video & image models (**H3 Max, MAGI-2, Seedance 2.5, Kling 4.0, Veo 3.1, FLUX 3, GPT Image 2, Nano Banana**).
 
-> **Try free:** Sign in at [fablun.com/dashboard](https://fablun.com/dashboard) with Google or GitHub for **$1.00 free H3 Pro credit** (~8 free 5s swaps, no card required). Top up pay-as-you-go from `$5` at [fablun.com/topup](https://fablun.com/topup) with 100% auto-refund on failed or cancelled jobs.
+> **Try free:** Sign in at [fablun.com/console](https://fablun.com/console?utm_source=github&utm_medium=plugin&utm_campaign=comfyui) with Google or GitHub for **$1.00 free H3 Pro credit** (~8 free 5s swaps, no card required). Top up pay-as-you-go from `$5` at [fablun.com/console#billing](https://fablun.com/console?utm_source=github&utm_medium=plugin&utm_campaign=comfyui#billing) with 100% auto-refund on failed or cancelled jobs.
 
 ## Nodes Included
 
