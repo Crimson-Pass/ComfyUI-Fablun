@@ -13,7 +13,7 @@
       "title": "Fablun H3 Pro — 1-Click E-Commerce Product Swap (BYOK · $0.125 / 5s)",
       "properties": { "text": "" },
       "widgets_values": [
-        "1-CLICK E-COMMERCE PRODUCT SWAP (LOCK HANDS, CAMERA & LIGHTING)\n• BYOK Direct Cost: $0.025/s ($0.125 per 5s 480p clip | $0.26 per 5s 720p clip) — 12-18x cheaper than fal Recast, 0% Comfy Credits markup.\n• 3-Step Quickstart:\n  1) Get your Fablun API key at https://fablun.com/console#keys?ref=comfyui-ecom-swap (set env FABLUN_API_KEY or paste in api_key).\n  2) Put your reference MP4 clip in ComfyUI/input/ (e.g. source-product-demo.mp4) OR paste any https:// MP4 URL into video_path.\n  3) Upload your new product SKU image in 'Load Product SKU Image' and click Queue Prompt. Output MP4 saves to output/fablun/ecommerce_swaps/."
+        "1-CLICK E-COMMERCE PRODUCT SWAP (LOCK HANDS, CAMERA & LIGHTING)\n• BYOK Direct Cost: $0.025/s ($0.125 per 5s 480p clip | $0.26 per 5s 720p clip) — 12-18x cheaper than fal Recast, 0% Comfy Credits markup.\n• 3-Step Quickstart:\n  1) Get your Fablun API key at https://fablun.com/console?ref=comfyui-ecom-swap#keys (set env FABLUN_API_KEY or paste in api_key).\n  2) Put your reference MP4 clip in ComfyUI/input/ (e.g. source-product-demo.mp4) OR paste any https:// MP4 URL into video_path.\n  3) Upload your new product SKU image in 'Load Product SKU Image' and click Queue Prompt. Output MP4 saves to output/fablun/ecommerce_swaps/."
       ],
       "color": "#1e293b",
       "bgcolor": "#0f172a"

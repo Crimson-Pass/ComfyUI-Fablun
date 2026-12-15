@@ -13,7 +13,7 @@
       "title": "Fablun H3 Pro — Character Swap with Locked Motion & Audio (BYOK · $0.125 / 5s)",
       "properties": { "text": "" },
       "widgets_values": [
-        "VIRAL CHARACTER SWAP — LOCK EXACT MOTION, CAMERA & AUDIO\n• Replace the hero person/mascot in any real dance, UGC, or commercial video with your custom character while preserving choreography, camera work, lighting, and audio.\n• BYOK Direct Pricing: $0.025/s ($0.125/5s 480p | $0.26/5s 720p) — 12-18x cheaper than fal Recast, zero Comfy Credits fee.\n• 3-Step Quickstart:\n  1) Get your BYOK key at https://fablun.com/console#keys?ref=comfyui-char-swap (set FABLUN_API_KEY or paste into api_key).\n  2) Put reference-motion.mp4 in ComfyUI/input/ (or paste an https:// MP4 URL into video_path, or connect video_frames).\n  3) Upload your character image in Node 1 and click Queue Prompt."
+        "VIRAL CHARACTER SWAP — LOCK EXACT MOTION, CAMERA & AUDIO\n• Replace the hero person/mascot in any real dance, UGC, or commercial video with your custom character while preserving choreography, camera work, lighting, and audio.\n• BYOK Direct Pricing: $0.025/s ($0.125/5s 480p | $0.26/5s 720p) — 12-18x cheaper than fal Recast, zero Comfy Credits fee.\n• 3-Step Quickstart:\n  1) Get your BYOK key at https://fablun.com/console?ref=comfyui-char-swap#keys (set FABLUN_API_KEY or paste into api_key).\n  2) Put reference-motion.mp4 in ComfyUI/input/ (or paste an https:// MP4 URL into video_path, or connect video_frames).\n  3) Upload your character image in Node 1 and click Queue Prompt."
       ],
       "color": "#1e293b",
       "bgcolor": "#0f172a"

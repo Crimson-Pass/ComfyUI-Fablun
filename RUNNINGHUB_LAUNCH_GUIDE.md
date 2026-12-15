@@ -53,7 +53,7 @@ Once published on `registry.comfy.org`, users can install `ComfyUI-Fablun` in 1 
 | **Swap Prompt / 换品提示词** | Node `4` → `prompt` | `Replace the handheld bottle with <Picture 1>, strictly preserving natural hand grip, finger occlusion, specular highlights, camera motion, and studio lighting.` | Optional |
 | **Resolution / 分辨率** | Node `4` → `resolution` | `480p` (`$0.125/5s`) / `720p` (`$0.26/5s`) | Yes |
 | **Aspect Ratio / 画面比例** | Node `4` → `ratio` | `9:16` (TikTok/Reels) / `16:9` | Yes |
-| **Fablun API Key (BYOK)** | Node `4` → `api_key` | Get key: `https://fablun.com/console#keys?ref=runninghub-ecom` | Yes |
+| **Fablun API Key (BYOK)** | Node `4` → `api_key` | Get key: `https://fablun.com/console?ref=runninghub-ecom#keys` | Yes |
 
 - **Output Displayed:** Node `4` (`video_path` MP4 download) + Node `6`/`7` (verification frame preview).
 
@@ -76,7 +76,7 @@ Once published on `registry.comfy.org`, users can install `ComfyUI-Fablun` in 1 
 | **Resolution / 分辨率** | Node `4` → `resolution` | `480p` (`$0.125/5s`) or `720p` (`$0.26/5s`) | Yes |
 | **Duration / 时长** | Node `4` → `duration` | `5` / `10` / `12` seconds | Yes |
 | **Aspect Ratio / 画面比例** | Node `4` → `ratio` | `9:16` / `16:9` / `adaptive` | Yes |
-| **Fablun API Key (BYOK)** | Node `4` → `api_key` | Get key: `https://fablun.com/console#keys?ref=runninghub-char` | Yes |
+| **Fablun API Key (BYOK)** | Node `4` → `api_key` | Get key: `https://fablun.com/console?ref=runninghub-char#keys` | Yes |
 
 - **Output Displayed:** Node `4` (`video_path` MP4) + Node `6` (opening frame check) + Node `8` (ending frame check).
 
@@ -98,7 +98,7 @@ Once published on `registry.comfy.org`, users can install `ComfyUI-Fablun` in 1 
 | **Shot 2 Prompt / 镜头 2 提示词** | Node `6` (`FablunVideoGenerate`) → `prompt` | Seamless macro orbit | Yes |
 | **Shot 3 Prompt / 镜头 3 提示词** | Node `9` (`FablunVideoGenerate`) → `prompt` | Hero commercial finale | Yes |
 | **Shot 3 Finale Model / 尾镜大模型** | Node `9` → `model` | `h3-max-turbo` / `magi-2` / `kling-4.0` / `veo-3.1` | Optional |
-| **Fablun API Key (BYOK)** | Nodes `3, 6, 9` → `api_key` *(or workspace env `FABLUN_API_KEY`)* | Get key: `https://fablun.com/console#keys?ref=runninghub-story` | Yes |
+| **Fablun API Key (BYOK)** | Nodes `3, 6, 9` → `api_key` *(or workspace env `FABLUN_API_KEY`)* | Get key: `https://fablun.com/console?ref=runninghub-story#keys` | Yes |
 
 ---
 
@@ -110,8 +110,8 @@ Once published on `registry.comfy.org`, users can install `ComfyUI-Fablun` in 1 
 2. **High-Intent Tags to Use Everywhere:**
    `video-object-swap`, `character-swap`, `ecommerce-video`, `ugc-ads`, `byok-api`, `h3-pro`, `multi-shot-video`, `video-to-video`, `fal-alternative`, `kling`, `veo`, `seedance`
 3. **Attribution Links (Track Conversions by Channel):**
-   - RunningHub: `https://fablun.com/console#keys?ref=runninghub`
-   - OpenArt: `https://fablun.com/console#keys?ref=openart`
-   - ComfyWorkflows: `https://fablun.com/console#keys?ref=comfyworkflows`
-   - Comfy Registry: `https://fablun.com/console#keys?ref=comfy-registry`
+   - RunningHub: `https://fablun.com/console?ref=runninghub#keys`
+   - OpenArt: `https://fablun.com/console?ref=openart#keys`
+   - ComfyWorkflows: `https://fablun.com/console?ref=comfyworkflows#keys`
+   - Comfy Registry: `https://fablun.com/console?ref=comfy-registry#keys`
 4. **Cover Media Rule (3-Second Visual Proof):** Always attach a side-by-side split-screen GIF/MP4 (Original video on left → Swapped SKU/Character on right, labeled **`$0.125 / 5s · 25s Render`**) rather than a screenshot of the node graph alone.

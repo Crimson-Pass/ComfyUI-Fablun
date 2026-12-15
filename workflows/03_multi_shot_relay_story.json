@@ -13,7 +13,7 @@
       "title": "Fablun Multi-Shot Relay Storyboard — 3 Seamless Clips (15s Film · One BYOK Key)",
       "properties": { "text": "" },
       "widgets_values": [
-        "MULTI-SHOT VIDEO RELAY — ZERO JUMP CUTS ACROSS 3 CONTINUOUS SHOTS (15s)\n• How it works: Shot 1 renders an establishing clip -> FablunExtractLastFrame extracts its exact final frame as an IMAGE tensor -> wired straight into Shot 2 first_frame -> repeated into Shot 3!\n• Mix any Fablun models under ONE BYOK key (H3 Pro $0.025/s, H3 Max Turbo, MAGI-2, Seedance 2.5, Kling 4.0, Veo 3.1) — 0% Comfy Credits markup.\n• Setup: Get your key at https://fablun.com/console#keys?ref=comfyui-multi-shot (set FABLUN_API_KEY or paste into api_key) and click Queue Prompt."
+        "MULTI-SHOT VIDEO RELAY — ZERO JUMP CUTS ACROSS 3 CONTINUOUS SHOTS (15s)\n• How it works: Shot 1 renders an establishing clip -> FablunExtractLastFrame extracts its exact final frame as an IMAGE tensor -> wired straight into Shot 2 first_frame -> repeated into Shot 3!\n• Mix any Fablun models under ONE BYOK key (H3 Pro $0.025/s, H3 Max Turbo, MAGI-2, Seedance 2.5, Kling 4.0, Veo 3.1) — 0% Comfy Credits markup.\n• Setup: Get your key at https://fablun.com/console?ref=comfyui-multi-shot#keys (set FABLUN_API_KEY or paste into api_key) and click Queue Prompt."
       ],
       "color": "#1e293b",
       "bgcolor": "#0f172a"

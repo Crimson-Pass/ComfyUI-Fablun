@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -744,6 +745,10 @@ class ComfyUIFablunTest(unittest.TestCase):
                 self.assertNotIn("sk-fablun-", raw)
                 self.assertNotIn("$1.00 free", raw.lower())
                 self.assertNotIn("$1 free", raw.lower())
+                self.assertIsNone(
+                    re.search(r"/console#[^\s\"')\]\[(`]*\?", raw),
+                    f"Malformed /console#...? URL (query must precede #fragment) in {wf_path.name}",
+                )
                 data = json.loads(raw)
 
                 nodes_by_id = {n["id"]: n for n in data["nodes"]}
@@ -778,8 +783,16 @@ class ComfyUIFablunTest(unittest.TestCase):
                     self.assertIn(link_id, src_out["links"])
                     self.assertEqual(dst_in["link"], link_id)
 
-        # Ensure README and pyproject.toml are free of $1 free bait
-        for doc_name in ("README.md", "pyproject.toml"):
-            txt = (REPO_ROOT / doc_name).read_text(encoding="utf-8").lower()
+        # Ensure docs & release workflows are free of $1 free bait, malformed /console#...? URLs, and missing ffmpeg
+        for doc_name in ("README.md", "pyproject.toml", "RUNNINGHUB_LAUNCH_GUIDE.md"):
+            raw_doc = (REPO_ROOT / doc_name).read_text(encoding="utf-8")
+            txt = raw_doc.lower()
             self.assertNotIn("$1.00 free", txt)
             self.assertNotIn("$1 free", txt)
+            self.assertIsNone(
+                re.search(r"/console#[^\s\"')\]\[(`]*\?", raw_doc),
+                f"Malformed /console#...? URL in {doc_name}",
+            )
+
+        publish_yml = (REPO_ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("apt-get install -y ffmpeg", publish_yml)
