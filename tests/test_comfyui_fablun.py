@@ -84,9 +84,13 @@ class _MockFablunState:
     def __init__(self) -> None:
         self.requests_seen: list[tuple[str, str, dict | None]] = []
         self.upload_calls = 0
+        self.force_401 = False
         self.force_402 = False
         self.force_500_html = False
         self.force_api_redirect = False
+        self.transient_poll_503s = 0
+        self.poll_states: list[str] = []
+        self.cancelled_ids: list[str] = []
         self.ark_task_id = "cgt-202612080001"
         self.ark_video_url = "https://fablun.com/media/cgt-202612080001.mp4"
         self.media_redirect_location: str | None = (
@@ -149,6 +153,9 @@ def _make_handler(state: _MockFablunState):
 
             body = self._read_json()
             state.requests_seen.append(("POST", self.path, body))
+            if state.force_401:
+                self._send_json(401, {"error": {"code": "invalid_api_key", "message": "Invalid API key"}})
+                return
             if state.force_402:
                 self._send_json(402, {"error": {"code": "insufficient_balance", "message": "Insufficient balance"}})
                 return
@@ -159,6 +166,12 @@ def _make_handler(state: _MockFablunState):
                 self._send_json(200, {"id": "gen_202612080002", "status": "queued"})
             elif self.path == "/api/v3/images/generations":
                 self._send_json(200, {"id": "img_202612080003", "status": "queued"})
+            elif self.path.endswith("/cancel") and (
+                self.path.startswith("/api/v3/generations/") or self.path.startswith("/api/v3/images/tasks/")
+            ):
+                tid = self.path.split("/")[-2]
+                state.cancelled_ids.append(tid)
+                self._send_json(200, {"id": tid, "status": "cancelled"})
             elif self.path == "/api/v3/generations/quote":
                 self._send_json(
                     200,
@@ -172,9 +185,29 @@ def _make_handler(state: _MockFablunState):
             else:
                 self._send_json(404, {"error": {"message": "Not found"}})
 
+        def do_DELETE(self) -> None:  # noqa: N802
+            state.requests_seen.append(("DELETE", self.path, None))
+            if self.path.startswith("/api/v3/contents/generations/tasks/"):
+                tid = self.path.rsplit("/", 1)[-1]
+                state.cancelled_ids.append(tid)
+                self._send_json(200, {"id": tid, "status": "cancelled"})
+                return
+            self._send_json(404, {"error": {"message": "Not found"}})
+
         def do_GET(self) -> None:  # noqa: N802
             state.requests_seen.append(("GET", self.path, None))
             if self.path == "/api/v3/contents/generations/tasks/cgt-202612080001":
+                if state.transient_poll_503s > 0:
+                    state.transient_poll_503s -= 1
+                    self._send_json(503, {"error": {"code": "service_unavailable", "message": "Temporary busy"}})
+                    return
+                if state.poll_states:
+                    st = state.poll_states.pop(0)
+                    payload: dict = {"id": "cgt-202612080001", "status": st, "poll_after_seconds": 0.05}
+                    if st == "succeeded":
+                        payload["content"] = {"video_url": state.ark_video_url}
+                    self._send_json(200, payload)
+                    return
                 self._send_json(
                     200,
                     {
@@ -380,7 +413,23 @@ class ComfyUIFablunTest(unittest.TestCase):
         with self.assertRaises(FablunApiError) as ctx:
             cli.generate_video(model="h3-max-turbo", prompt="hello")
         self.assertEqual(ctx.exception.status, 402)
-        self.assertIn("/topup", str(ctx.exception))
+        self.assertIn("https://fablun.com/console#billing", str(ctx.exception))
+        self.assertNotIn("$1.00 free", str(ctx.exception).lower())
+        self.state.force_402 = False
+
+        self.state.force_401 = True
+        with self.assertRaises(FablunApiError) as ctx401:
+            cli.generate_video(model="h3-pro", prompt="hello")
+        self.assertEqual(ctx401.exception.status, 401)
+        self.assertIn("https://fablun.com/console#keys", str(ctx401.exception))
+        self.state.force_401 = False
+
+        no_key_cli = FablunClient(api_key="", session=self.session)
+        with self.assertRaises(FablunApiError) as missing_ctx:
+            no_key_cli.require_key()
+        self.assertEqual(missing_ctx.exception.status, 401)
+        self.assertIn("https://fablun.com/console#keys", str(missing_ctx.exception))
+        self.assertNotIn("/dashboard", str(missing_ctx.exception))
 
     def test_extract_last_frame_with_ffmpeg(self) -> None:
         ffmpeg = _find_ffmpeg()
@@ -590,3 +639,147 @@ class ComfyUIFablunTest(unittest.TestCase):
             )
         self.assertEqual(ctx2.exception.code, "disallowed_media_url")
         self.assertFalse(any(r["host"] == "evil.example" for r in self.adapter_log))
+
+    def test_polling_progress_retry_and_cancel_on_interrupt(self) -> None:
+        cli = FablunClient(api_key="sk-test-123", max_retries=0, session=self.session)
+        self.state.transient_poll_503s = 1
+        self.state.poll_states = ["queued", "running", "succeeded"]
+        seen_statuses: list[str] = []
+
+        task = cli.wait_for_task(
+            "cgt-202612080001",
+            poll_interval_sec=0.05,
+            timeout_sec=10.0,
+            on_progress=lambda t, _e: seen_statuses.append(str(t.get("status"))),
+        )
+        self.assertEqual(task["status"], "succeeded")
+        self.assertEqual(seen_statuses, ["queued", "running", "succeeded"])
+
+        # Interrupt during polling triggers best-effort auto-cancel for 100% refund
+        self.state.poll_states = ["queued", "running", "running"]
+        poll_count = 0
+
+        def _interrupt_after_first() -> None:
+            nonlocal poll_count
+            poll_count += 1
+            if poll_count >= 2:
+                raise KeyboardInterrupt("user cancelled in ComfyUI")
+
+        with self.assertRaises(KeyboardInterrupt):
+            cli.wait_for_task(
+                "cgt-202612080001",
+                poll_interval_sec=0.05,
+                timeout_sec=10.0,
+                check_interrupted=_interrupt_after_first,
+                cancel_on_interrupt=True,
+            )
+        self.assertIn("cgt-202612080001", self.state.cancelled_ids)
+
+        # Direct cancel endpoints across all 3 task prefixes
+        self.assertEqual(cli.cancel_task("gen_202612080002")["status"], "cancelled")
+        self.assertEqual(cli.cancel_task("img_202612080003")["status"], "cancelled")
+        self.assertIn("gen_202612080002", self.state.cancelled_ids)
+        self.assertIn("img_202612080003", self.state.cancelled_ids)
+
+    def test_swap_accepts_video_frames_tensor_when_video_path_blank(self) -> None:
+        if not _find_ffmpeg():
+            self.skipTest("ffmpeg not installed")
+        try:
+            import numpy as np
+
+            frames: object = np.zeros((3, 16, 16, 3), dtype=np.float32)
+            frames[:, :, :, 1] = 0.75  # type: ignore[index]
+        except ImportError:
+            frames = [Image.new("RGB", (16, 16), color=(0, 190, 0)) for _ in range(3)]
+        ref = Image.new("RGB", (8, 8), color=(255, 80, 40))
+        node = FablunH3ProSwap()
+        cli = self._make_client()
+
+        vpath, tid, meta_json = node.run(
+            video_path="",
+            ref_image_1=ref,
+            mode="object_swap",
+            target="bottle",
+            video_frames=frames,
+            video_fps=12,
+            client=cli,
+        )
+        self.assertEqual(tid, "cgt-202612080001")
+        self.assertTrue(Path(vpath).is_file())
+        meta = json.loads(meta_json)
+        self.assertEqual(meta["fablun_summary"]["task_id"], "cgt-202612080001")
+        self.assertEqual(self.state.upload_calls, 2)
+
+    def test_workflows_and_release_packaging_integrity(self) -> None:
+        expected_workflows = [
+            REPO_ROOT / "workflows" / "01_ecommerce_product_swap.json",
+            REPO_ROOT / "workflows" / "02_character_swap_lock_motion.json",
+            REPO_ROOT / "workflows" / "03_multi_shot_relay_story.json",
+            REPO_ROOT / "examples" / "h3_pro_object_swap.json",
+            REPO_ROOT / "examples" / "multi_shot_relay.json",
+        ]
+        self.assertTrue((REPO_ROOT / "RUNNINGHUB_LAUNCH_GUIDE.md").is_file())
+        self.assertTrue((REPO_ROOT / ".github" / "workflows" / "publish.yml").is_file())
+        self.assertTrue((REPO_ROOT / ".github" / "workflows" / "ci.yml").is_file())
+
+        core_allowed = {"Note", "LoadImage", "PreviewImage", "SaveImage"} | set(NODE_CLASS_MAPPINGS.keys())
+
+        def _expected_widget_count(node_cls) -> int:
+            spec = node_cls.INPUT_TYPES()
+            count = 0
+            for section in ("required", "optional"):
+                for name, cfg in spec.get(section, {}).items():
+                    in_type = cfg[0]
+                    if in_type == "IMAGE":
+                        continue
+                    count += 1
+                    if name == "seed":
+                        count += 1  # ComfyUI auto-appends control_after_generate
+            return count
+
+        for wf_path in expected_workflows:
+            with self.subTest(workflow=wf_path.name):
+                self.assertTrue(wf_path.is_file(), f"Missing workflow: {wf_path}")
+                raw = wf_path.read_text(encoding="utf-8")
+                self.assertNotIn("sk-fablun-", raw)
+                self.assertNotIn("$1.00 free", raw.lower())
+                self.assertNotIn("$1 free", raw.lower())
+                data = json.loads(raw)
+
+                nodes_by_id = {n["id"]: n for n in data["nodes"]}
+                self.assertGreaterEqual(data["last_node_id"], max(nodes_by_id.keys()))
+                self.assertGreaterEqual(data["last_link_id"], max(l[0] for l in data["links"]))
+
+                if wf_path.parent.name == "workflows":
+                    self.assertTrue(
+                        any(n["type"] == "Note" for n in data["nodes"]),
+                        f"{wf_path.name} should include Note instructions",
+                    )
+
+                for node in data["nodes"]:
+                    ntype = node["type"]
+                    self.assertIn(ntype, core_allowed, f"Unexpected third-party node {ntype} in {wf_path.name}")
+                    if ntype in NODE_CLASS_MAPPINGS:
+                        expected_len = _expected_widget_count(NODE_CLASS_MAPPINGS[ntype])
+                        self.assertEqual(
+                            len(node.get("widgets_values", [])),
+                            expected_len,
+                            f"Widget count mismatch on {ntype} in {wf_path.name}",
+                        )
+
+                for link in data["links"]:
+                    link_id, src_id, src_slot, dst_id, dst_slot, link_type = link
+                    self.assertIn(src_id, nodes_by_id)
+                    self.assertIn(dst_id, nodes_by_id)
+                    src_out = nodes_by_id[src_id]["outputs"][src_slot]
+                    dst_in = nodes_by_id[dst_id]["inputs"][dst_slot]
+                    self.assertEqual(src_out["type"], link_type)
+                    self.assertEqual(dst_in["type"], link_type)
+                    self.assertIn(link_id, src_out["links"])
+                    self.assertEqual(dst_in["link"], link_id)
+
+        # Ensure README and pyproject.toml are free of $1 free bait
+        for doc_name in ("README.md", "pyproject.toml"):
+            txt = (REPO_ROOT / doc_name).read_text(encoding="utf-8").lower()
+            self.assertNotIn("$1.00 free", txt)
+            self.assertNotIn("$1 free", txt)

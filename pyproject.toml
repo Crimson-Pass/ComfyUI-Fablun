@@ -1,7 +1,9 @@
 [project]
 name = "ComfyUI-Fablun"
-description = "Official ComfyUI custom nodes for Fablun AI Video & Image API (H3 Pro Object/Character Swap, H3 Max, MAGI-2, Seedance 2.5, Kling 4.0, Veo 3.1, FLUX 3, GPT Image 2)."
-version = "0.1.0"
+description = "Official BYOK ComfyUI custom nodes for Fablun AI Video & Image API — H3 Pro Object & Character Swap ($0.025/s, 12-18x cheaper than fal Recast) plus 19+ frontier video & image models with 0% Comfy Credits markup."
+version = "0.2.0"
+readme = "README.md"
+requires-python = ">=3.9"
 license = { file = "LICENSE" }
 dependencies = [
     "requests>=2.31.0",
@@ -9,7 +11,10 @@ dependencies = [
 ]
 
 [project.urls]
+Homepage = "https://fablun.com"
 Repository = "https://github.com/Crimson-Pass/ComfyUI-Fablun"
+Documentation = "https://fablun.com/docs"
+Issues = "https://github.com/Crimson-Pass/ComfyUI-Fablun/issues"
 
 [tool.comfy]
 PublisherId = "fablun"

@@ -5,44 +5,80 @@
     {
       "id": 1,
       "type": "LoadImage",
-      "pos": [80, 140],
+      "pos": [60, 120],
       "size": [300, 314],
-      "properties": {},
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [1], "slot_index": 0 },
+        { "name": "MASK", "type": "MASK", "links": null }
+      ],
+      "properties": { "Node name for S&R": "LoadImage" },
       "widgets_values": ["new-product.png", "image"]
     },
     {
       "id": 2,
       "type": "FablunH3ProSwap",
-      "pos": [440, 140],
-      "size": [400, 340],
+      "pos": [420, 120],
+      "size": [420, 480],
       "inputs": [
-        { "name": "ref_image_1", "type": "IMAGE", "link": 1 }
+        { "name": "ref_image_1", "type": "IMAGE", "link": 1 },
+        { "name": "ref_image_2", "type": "IMAGE", "link": null },
+        { "name": "ref_image_3", "type": "IMAGE", "link": null },
+        { "name": "ref_image_4", "type": "IMAGE", "link": null },
+        { "name": "video_frames", "type": "IMAGE", "link": null }
+      ],
+      "outputs": [
+        { "name": "video_path", "type": "STRING", "links": [2], "slot_index": 0 },
+        { "name": "task_id", "type": "STRING", "links": null, "slot_index": 1 },
+        { "name": "metadata_json", "type": "STRING", "links": null, "slot_index": 2 }
       ],
       "properties": { "Node name for S&R": "FablunH3ProSwap" },
       "widgets_values": [
-        "./source-clip.mp4",
+        "source-clip.mp4",
         "object_swap",
         "480p",
         5,
         "16:9",
         "handheld bottle",
-        "Replace the handheld bottle with <Picture 1>, preserving camera motion and studio lighting"
+        "Replace the handheld bottle with <Picture 1>, preserving camera motion and studio lighting",
+        true,
+        -1,
+        "fixed",
+        "",
+        "",
+        24,
+        600
       ]
     },
     {
       "id": 3,
-      "type": "ShowText|pysssss",
-      "pos": [900, 140],
-      "size": [320, 160],
+      "type": "FablunExtractLastFrame",
+      "pos": [900, 120],
+      "size": [320, 140],
       "inputs": [
-        { "name": "text", "type": "STRING", "link": 2 }
+        { "name": "video_path", "type": "STRING", "link": 2, "widget": { "name": "video_path" } }
       ],
-      "properties": {}
+      "outputs": [
+        { "name": "frame_image", "type": "IMAGE", "links": [3], "slot_index": 0 },
+        { "name": "frame_path", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunExtractLastFrame" },
+      "widgets_values": ["", "last", ""]
+    },
+    {
+      "id": 4,
+      "type": "PreviewImage",
+      "pos": [900, 300],
+      "size": [320, 260],
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 3 }
+      ],
+      "properties": { "Node name for S&R": "PreviewImage" }
     }
   ],
   "links": [
     [1, 1, 0, 2, 0, "IMAGE"],
-    [2, 2, 0, 3, 0, "STRING"]
+    [2, 2, 0, 3, 0, "STRING"],
+    [3, 3, 0, 4, 0, "IMAGE"]
   ],
   "groups": [],
   "config": {},

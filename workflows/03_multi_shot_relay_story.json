@@ -1,0 +1,303 @@
+{
+  "last_node_id": 11,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [40, 40],
+      "size": [1680, 160],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "Fablun Multi-Shot Relay Storyboard — 3 Seamless Clips (15s Film · One BYOK Key)",
+      "properties": { "text": "" },
+      "widgets_values": [
+        "MULTI-SHOT VIDEO RELAY — ZERO JUMP CUTS ACROSS 3 CONTINUOUS SHOTS (15s)\n• How it works: Shot 1 renders an establishing clip -> FablunExtractLastFrame extracts its exact final frame as an IMAGE tensor -> wired straight into Shot 2 first_frame -> repeated into Shot 3!\n• Mix any Fablun models under ONE BYOK key (H3 Pro $0.025/s, H3 Max Turbo, MAGI-2, Seedance 2.5, Kling 4.0, Veo 3.1) — 0% Comfy Credits markup.\n• Setup: Get your key at https://fablun.com/console#keys?ref=comfyui-multi-shot (set FABLUN_API_KEY or paste into api_key) and click Queue Prompt."
+      ],
+      "color": "#1e293b",
+      "bgcolor": "#0f172a"
+    },
+    {
+      "id": 2,
+      "type": "FablunQuoteModel",
+      "pos": [40, 680],
+      "size": [380, 210],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "title": "Shot 1 Cost Check (H3 Pro 480p 5s = $0.125)",
+      "outputs": [
+        { "name": "estimated_usd", "type": "FLOAT", "links": null, "slot_index": 0 },
+        { "name": "quote_json", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunQuoteModel" },
+      "widgets_values": [
+        "h3-pro",
+        "480p",
+        5,
+        "16:9",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 3,
+      "type": "FablunVideoGenerate",
+      "pos": [40, 240],
+      "size": [380, 400],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "title": "Shot 1 — Establishing Scene (H3 Pro)",
+      "inputs": [
+        { "name": "first_frame", "type": "IMAGE", "link": null },
+        { "name": "last_frame", "type": "IMAGE", "link": null }
+      ],
+      "outputs": [
+        { "name": "video_path", "type": "STRING", "links": [1], "slot_index": 0 },
+        { "name": "task_id", "type": "STRING", "links": null, "slot_index": 1 },
+        { "name": "metadata_json", "type": "STRING", "links": null, "slot_index": 2 }
+      ],
+      "properties": { "Node name for S&R": "FablunVideoGenerate" },
+      "widgets_values": [
+        "h3-pro",
+        "Wide cinematic establishing shot of a sunlit Mediterranean terrace overlooking turquoise sea at golden hour, smooth slow dolly forward toward a linen table with an artisan glass perfume bottle, gentle coastal breeze",
+        "480p",
+        5,
+        "16:9",
+        true,
+        -1,
+        "fixed",
+        "",
+        "",
+        "",
+        "multi_shot_story",
+        600
+      ]
+    },
+    {
+      "id": 4,
+      "type": "FablunExtractLastFrame",
+      "pos": [470, 240],
+      "size": [300, 140],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "title": "Relay 1 -> 2 (Tail Frame)",
+      "inputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "link": 1,
+          "widget": { "name": "video_path" }
+        }
+      ],
+      "outputs": [
+        { "name": "frame_image", "type": "IMAGE", "links": [2, 3], "slot_index": 0 },
+        { "name": "frame_path", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunExtractLastFrame" },
+      "widgets_values": ["", "last", "multi_shot_story"]
+    },
+    {
+      "id": 5,
+      "type": "PreviewImage",
+      "pos": [470, 420],
+      "size": [300, 220],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "title": "Inspect Relay Keyframe 1->2",
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 3 }
+      ],
+      "properties": { "Node name for S&R": "PreviewImage" }
+    },
+    {
+      "id": 6,
+      "type": "FablunVideoGenerate",
+      "pos": [820, 240],
+      "size": [380, 400],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "title": "Shot 2 — Macro Orbit Relay (H3 Pro)",
+      "inputs": [
+        { "name": "first_frame", "type": "IMAGE", "link": 2 },
+        { "name": "last_frame", "type": "IMAGE", "link": null }
+      ],
+      "outputs": [
+        { "name": "video_path", "type": "STRING", "links": [4], "slot_index": 0 },
+        { "name": "task_id", "type": "STRING", "links": null, "slot_index": 1 },
+        { "name": "metadata_json", "type": "STRING", "links": null, "slot_index": 2 }
+      ],
+      "properties": { "Node name for S&R": "FablunVideoGenerate" },
+      "widgets_values": [
+        "h3-pro",
+        "Continuing seamlessly from the exact previous frame, the camera glides into a crisp macro orbit around the glass perfume bottle as golden sunlight refracts warm amber caustics across the linen table",
+        "480p",
+        5,
+        "adaptive",
+        true,
+        -1,
+        "fixed",
+        "",
+        "",
+        "",
+        "multi_shot_story",
+        600
+      ]
+    },
+    {
+      "id": 7,
+      "type": "FablunExtractLastFrame",
+      "pos": [1250, 240],
+      "size": [300, 140],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "title": "Relay 2 -> 3 (Tail Frame)",
+      "inputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "link": 4,
+          "widget": { "name": "video_path" }
+        }
+      ],
+      "outputs": [
+        { "name": "frame_image", "type": "IMAGE", "links": [5, 6], "slot_index": 0 },
+        { "name": "frame_path", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunExtractLastFrame" },
+      "widgets_values": ["", "last", "multi_shot_story"]
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [1250, 420],
+      "size": [300, 220],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "title": "Inspect Relay Keyframe 2->3",
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 6 }
+      ],
+      "properties": { "Node name for S&R": "PreviewImage" }
+    },
+    {
+      "id": 9,
+      "type": "FablunVideoGenerate",
+      "pos": [820, 680],
+      "size": [380, 400],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "title": "Shot 3 — Hero Finale (H3 Max Turbo / Any Model)",
+      "inputs": [
+        { "name": "first_frame", "type": "IMAGE", "link": 5 },
+        { "name": "last_frame", "type": "IMAGE", "link": null }
+      ],
+      "outputs": [
+        { "name": "video_path", "type": "STRING", "links": [7], "slot_index": 0 },
+        { "name": "task_id", "type": "STRING", "links": null, "slot_index": 1 },
+        { "name": "metadata_json", "type": "STRING", "links": null, "slot_index": 2 }
+      ],
+      "properties": { "Node name for S&R": "FablunVideoGenerate" },
+      "widgets_values": [
+        "h3-max-turbo",
+        "Continuing seamlessly from the previous frame, a graceful hand lifts the perfume bottle and mists a fine shimmering cloud catching sunset rim light, shallow depth of field, luxury commercial finale",
+        "768P",
+        5,
+        "adaptive",
+        true,
+        -1,
+        "fixed",
+        "",
+        "",
+        "",
+        "multi_shot_story",
+        600
+      ]
+    },
+    {
+      "id": 10,
+      "type": "FablunExtractLastFrame",
+      "pos": [1250, 680],
+      "size": [300, 140],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "title": "Shot 3 Final Frame",
+      "inputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "link": 7,
+          "widget": { "name": "video_path" }
+        }
+      ],
+      "outputs": [
+        { "name": "frame_image", "type": "IMAGE", "links": [8], "slot_index": 0 },
+        { "name": "frame_path", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunExtractLastFrame" },
+      "widgets_values": ["", "last", "multi_shot_story"]
+    },
+    {
+      "id": 11,
+      "type": "SaveImage",
+      "pos": [1250, 860],
+      "size": [300, 220],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "title": "Save Finale Frame",
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 8 }
+      ],
+      "properties": { "Node name for S&R": "SaveImage" },
+      "widgets_values": ["fablun_story_finale"]
+    }
+  ],
+  "links": [
+    [1, 3, 0, 4, 0, "STRING"],
+    [2, 4, 0, 6, 0, "IMAGE"],
+    [3, 4, 0, 5, 0, "IMAGE"],
+    [4, 6, 0, 7, 0, "STRING"],
+    [5, 7, 0, 9, 0, "IMAGE"],
+    [6, 7, 0, 8, 0, "IMAGE"],
+    [7, 9, 0, 10, 0, "STRING"],
+    [8, 10, 0, 11, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Shot 1 (Establish)",
+      "bounding": [20, 210, 420, 700],
+      "color": "#3f789e"
+    },
+    {
+      "title": "Relay 1 -> 2 & Shot 2 (Macro Orbit)",
+      "bounding": [450, 210, 770, 450],
+      "color": "#a1309b"
+    },
+    {
+      "title": "Relay 2 -> 3 & Shot 3 (Hero Finale)",
+      "bounding": [800, 650, 770, 450],
+      "color": "#2a7b4f"
+    }
+  ],
+  "config": {},
+  "extra": {
+    "fablun_template": {
+      "id": "03_multi_shot_relay_story",
+      "version": "0.2.0",
+      "shots": 3,
+      "total_duration_sec": 15
+    }
+  },
+  "version": 0.4
+}

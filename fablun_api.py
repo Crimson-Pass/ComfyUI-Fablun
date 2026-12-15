@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import stat
 import time
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 from urllib.parse import urljoin, urlsplit
 import uuid
 
@@ -33,7 +33,7 @@ MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 MAX_MEDIA_DOWNLOAD_BYTES = 512 * 1024 * 1024
 MAX_MEDIA_REDIRECTS = 5
 _TASK_ID_RE = re.compile(r"^(?:cgt-|gen_|img_)[A-Za-z0-9_-]{1,120}$")
-USER_AGENT = "ComfyUI-Fablun/0.1.0"
+USER_AGENT = "ComfyUI-Fablun/0.2.0"
 TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled", "expired"})
 NATIVE_VIDEO_MODELS = frozenset({"h3-pro", "h3-standard"})
 NATIVE_IMAGE_MODELS = frozenset({"h3-image"})
@@ -320,7 +320,10 @@ class FablunClient:
     def require_key(self) -> None:
         if not self.api_key:
             raise FablunApiError(
-                "Missing Fablun API key. Pass api_key or set FABLUN_API_KEY (get a key with $1.00 free H3 Pro credit at https://fablun.com/dashboard).",
+                "Missing Fablun API key. Pass api_key or set FABLUN_API_KEY. "
+                "Create your BYOK key at https://fablun.com/console#keys "
+                "(H3 Pro Swap from $0.025/s, 0% Comfy Credits markup / "
+                "缺少 Fablun API Key，请前往 https://fablun.com/console#keys 获取)。",
                 status=401,
                 code="missing_api_key",
             )
@@ -354,17 +357,31 @@ class FablunClient:
         if idempotency_key:
             headers["Idempotency-Key"] = idempotency_key
 
+        can_retry_network = method.upper() in ("GET", "HEAD", "OPTIONS") or bool(idempotency_key)
         attempt = 0
         while True:
-            res = self.session.request(
-                method,
-                url,
-                headers=headers,
-                json=json_body,
-                params=params,
-                timeout=self.timeout_sec,
-                allow_redirects=False,
-            )
+            try:
+                res = self.session.request(
+                    method,
+                    url,
+                    headers=headers,
+                    json=json_body,
+                    params=params,
+                    timeout=self.timeout_sec,
+                    allow_redirects=False,
+                )
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+                if can_retry_network and attempt < self.max_retries:
+                    attempt += 1
+                    time.sleep(min(2.0 ** (attempt - 1), 8.0))
+                    continue
+                raise FablunApiError(
+                    f"Network error contacting Fablun API ({exc.__class__.__name__}). Please retry.",
+                    status=0,
+                    code="network_error",
+                    retryable=True,
+                ) from exc
+
             if 300 <= res.status_code < 400:
                 raise FablunApiError(
                     f"Unexpected redirect (HTTP {res.status_code}) from API endpoint.",
@@ -372,9 +389,16 @@ class FablunClient:
                     code="unexpected_redirect",
                 )
             retry_after_raw = res.headers.get("Retry-After")
-            retry_after = float(retry_after_raw) if retry_after_raw and retry_after_raw.isdigit() else None
+            retry_after: float | None = None
+            if retry_after_raw:
+                try:
+                    parsed_ra = float(retry_after_raw)
+                    if parsed_ra > 0:
+                        retry_after = parsed_ra
+                except ValueError:
+                    retry_after = None
 
-            if res.status_code in (429, 502, 503) and attempt < self.max_retries:
+            if res.status_code in (429, 502, 503, 504) and attempt < self.max_retries:
                 attempt += 1
                 delay = min(retry_after, 10.0) if retry_after else min(2.0 ** (attempt - 1), 8.0)
                 time.sleep(delay)
@@ -393,17 +417,24 @@ class FablunClient:
                 msg = _extract_structured_error_message(payload, res.status_code)
                 code = str(err_obj.get("code") or f"http_{res.status_code}")
                 req_id = str(err_obj.get("request_id") or res.headers.get("x-request-id") or "")
-                topup_url = f"{self.base_url}/topup" if res.status_code == 402 else None
-                if res.status_code == 402 and "/contents/generations/" not in api_path:
-                    msg += f" (Top up pay-as-you-go from $5 at {topup_url} to unlock all models; $1.00 free credit covers h3-pro only.)"
+                topup_url = f"{self.base_url}/console#billing" if res.status_code == 402 else None
+                if res.status_code == 401:
+                    msg += (
+                        f" (Invalid or expired API key. Create or check your key at {self.base_url}/console#keys"
+                        f" / API Key 无效或已过期，请前往 {self.base_url}/console#keys 检查)"
+                    )
                 elif res.status_code == 402:
-                    msg += f" (Top up at {topup_url} to continue.)"
+                    msg += (
+                        f" (Insufficient balance. Top up pay-as-you-go USD at {topup_url}"
+                        f" — H3 Pro Swap from $0.025/s with 100% auto-refund on failed/cancelled jobs"
+                        f" / 余额不足，请前往 {topup_url} 按量充值)"
+                    )
                 raise FablunApiError(
                     msg,
                     status=res.status_code,
                     code=code,
                     request_id=req_id,
-                    retryable=res.status_code in (429, 502, 503),
+                    retryable=res.status_code in (429, 502, 503, 504),
                     topup_url=topup_url,
                 )
 
@@ -431,20 +462,33 @@ class FablunClient:
         }
         attempt = 0
         while True:
-            res = self.session.post(
-                url,
-                headers=headers,
-                files={"file": (filename, data, mime)},
-                timeout=max(self.timeout_sec, 120.0),
-                allow_redirects=False,
-            )
+            try:
+                res = self.session.post(
+                    url,
+                    headers=headers,
+                    files={"file": (filename, data, mime)},
+                    timeout=max(self.timeout_sec, 120.0),
+                    allow_redirects=False,
+                )
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+                if attempt < self.max_retries:
+                    attempt += 1
+                    time.sleep(min(2.0 ** (attempt - 1), 8.0))
+                    continue
+                raise FablunApiError(
+                    f"Network error uploading media ({exc.__class__.__name__}). Please retry.",
+                    status=0,
+                    code="upload_network_error",
+                    retryable=True,
+                ) from exc
+
             if 300 <= res.status_code < 400:
                 raise FablunApiError(
                     f"Unexpected redirect (HTTP {res.status_code}) from upload endpoint.",
                     status=res.status_code,
                     code="unexpected_redirect",
                 )
-            if res.status_code in (429, 502, 503) and attempt < self.max_retries:
+            if res.status_code in (429, 502, 503, 504) and attempt < self.max_retries:
                 attempt += 1
                 time.sleep(min(2.0 ** (attempt - 1), 8.0))
                 continue
@@ -454,7 +498,18 @@ class FablunClient:
                     msg = _extract_structured_error_message(err if isinstance(err, dict) else None, res.status_code)
                 except Exception:
                     msg = f"HTTP {res.status_code}"
-                raise FablunApiError(msg, status=res.status_code, code=f"http_{res.status_code}")
+                topup_url = f"{self.base_url}/console#billing" if res.status_code == 402 else None
+                if res.status_code == 401:
+                    msg += f" (Check your API key at {self.base_url}/console#keys)"
+                elif res.status_code == 402:
+                    msg += f" (Top up balance at {topup_url})"
+                raise FablunApiError(
+                    msg,
+                    status=res.status_code,
+                    code=f"http_{res.status_code}",
+                    retryable=res.status_code in (429, 502, 503, 504),
+                    topup_url=topup_url,
+                )
             payload = res.json()
             if use_cache and payload.get("url"):
                 self._upload_cache[cache_key] = {**payload, "_cached_until": now + 3600.0}
@@ -715,23 +770,85 @@ class FablunClient:
             return self.request("GET", f"/api/v3/generations/{clean}")
         return self.request("GET", f"/api/v3/images/tasks/{clean}")
 
+    def cancel_task(self, task_id: str) -> dict[str, Any]:
+        clean = validate_task_id(task_id)
+        kind = detect_task_kind(clean)
+        if kind == "ark":
+            return self.request("DELETE", f"/api/v3/contents/generations/tasks/{clean}")
+        if kind == "router":
+            return self.request("POST", f"/api/v3/generations/{clean}/cancel")
+        return self.request("POST", f"/api/v3/images/tasks/{clean}/cancel")
+
     def wait_for_task(
         self,
         task_id: str,
         *,
         poll_interval_sec: float = 3.0,
-        timeout_sec: float = 900.0,
+        timeout_sec: float = 600.0,
+        on_progress: Callable[[dict[str, Any], float], None] | None = None,
+        check_interrupted: Callable[[], None] | None = None,
+        cancel_on_interrupt: bool = False,
+        max_consecutive_poll_errors: int = 4,
     ) -> dict[str, Any]:
         clean = validate_task_id(task_id)
-        deadline = time.monotonic() + float(timeout_sec)
+        started = time.monotonic()
+        deadline = started + max(1.0, float(timeout_sec))
+        consecutive_errors = 0
+
+        def _check_abort() -> None:
+            if check_interrupted is None:
+                return
+            try:
+                check_interrupted()
+            except BaseException:
+                if cancel_on_interrupt:
+                    try:
+                        self.cancel_task(clean)
+                    except Exception:
+                        pass
+                raise
+
+        def _sleep_interruptible(seconds: float) -> None:
+            if check_interrupted is None or seconds <= 0.25:
+                time.sleep(seconds)
+                _check_abort()
+                return
+            end = time.monotonic() + seconds
+            while True:
+                _check_abort()
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    return
+                time.sleep(min(0.25, remaining))
+
         while True:
-            task = self.get_task(clean)
+            _check_abort()
+            try:
+                task = self.get_task(clean)
+                consecutive_errors = 0
+            except FablunApiError as exc:
+                if exc.retryable and consecutive_errors < max_consecutive_poll_errors and time.monotonic() < deadline:
+                    consecutive_errors += 1
+                    _sleep_interruptible(min(2.0 ** consecutive_errors, 10.0))
+                    continue
+                raise
+
+            elapsed = time.monotonic() - started
+            if on_progress is not None:
+                try:
+                    on_progress(task, elapsed)
+                except Exception:
+                    pass
+
             if task.get("status") in TERMINAL_STATUSES:
                 return task
             if time.monotonic() >= deadline:
-                raise TimeoutError(f"Timed out waiting for task {clean} (last status={task.get('status')}).")
+                raise TimeoutError(
+                    f"Timed out after {int(timeout_sec)}s waiting for task {clean} (last status={task.get('status')}). "
+                    f"Inspect or cancel it at {self.base_url}/console."
+                )
             wait_s = max(0.05, float(task.get("poll_after_seconds") or poll_interval_sec))
-            time.sleep(wait_s)
+            _sleep_interruptible(min(wait_s, max(0.05, deadline - time.monotonic())))
 
     def resolve_download_url(self, task_id: str, task: dict[str, Any]) -> str | None:
         clean = validate_task_id(task_id)
@@ -777,13 +894,32 @@ class FablunClient:
                 self._require_official_api_url(current_url)
                 headers["Authorization"] = f"Bearer {self.api_key}"
 
-            res = self.session.get(
-                current_url,
-                headers=headers,
-                timeout=max(self.timeout_sec, 120.0),
-                allow_redirects=False,
-                stream=True,
-            )
+            dl_attempt = 0
+            while True:
+                try:
+                    res = self.session.get(
+                        current_url,
+                        headers=headers,
+                        timeout=max(self.timeout_sec, 120.0),
+                        allow_redirects=False,
+                        stream=True,
+                    )
+                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+                    if dl_attempt < self.max_retries:
+                        dl_attempt += 1
+                        time.sleep(min(2.0 ** (dl_attempt - 1), 8.0))
+                        continue
+                    raise FablunApiError(
+                        f"Network error downloading media for {clean} ({exc.__class__.__name__}).",
+                        code="download_network_error",
+                        retryable=True,
+                    ) from exc
+                if res.status_code in (429, 502, 503, 504) and dl_attempt < self.max_retries:
+                    res.close()
+                    dl_attempt += 1
+                    time.sleep(min(2.0 ** (dl_attempt - 1), 8.0))
+                    continue
+                break
             try:
                 if res.status_code in (301, 302, 303, 307, 308):
                     location = res.headers.get("Location")

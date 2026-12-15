@@ -1,0 +1,202 @@
+{
+  "last_node_id": 8,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [40, 40],
+      "size": [1260, 170],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "Fablun H3 Pro — 1-Click E-Commerce Product Swap (BYOK · $0.125 / 5s)",
+      "properties": { "text": "" },
+      "widgets_values": [
+        "1-CLICK E-COMMERCE PRODUCT SWAP (LOCK HANDS, CAMERA & LIGHTING)\n• BYOK Direct Cost: $0.025/s ($0.125 per 5s 480p clip | $0.26 per 5s 720p clip) — 12-18x cheaper than fal Recast, 0% Comfy Credits markup.\n• 3-Step Quickstart:\n  1) Get your Fablun API key at https://fablun.com/console#keys?ref=comfyui-ecom-swap (set env FABLUN_API_KEY or paste in api_key).\n  2) Put your reference MP4 clip in ComfyUI/input/ (e.g. source-product-demo.mp4) OR paste any https:// MP4 URL into video_path.\n  3) Upload your new product SKU image in 'Load Product SKU Image' and click Queue Prompt. Output MP4 saves to output/fablun/ecommerce_swaps/."
+      ],
+      "color": "#1e293b",
+      "bgcolor": "#0f172a"
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [40, 260],
+      "size": [320, 340],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "title": "1. Load Product SKU Image (<Picture 1>)",
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [1], "slot_index": 0 },
+        { "name": "MASK", "type": "MASK", "links": null }
+      ],
+      "properties": { "Node name for S&R": "LoadImage" },
+      "widgets_values": ["new-product-sku.png", "image"]
+    },
+    {
+      "id": 3,
+      "type": "FablunQuoteModel",
+      "pos": [40, 650],
+      "size": [320, 220],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "title": "Optional: Zero-Cost Live Quote ($0.125)",
+      "outputs": [
+        { "name": "estimated_usd", "type": "FLOAT", "links": null, "slot_index": 0 },
+        { "name": "quote_json", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunQuoteModel" },
+      "widgets_values": [
+        "h3-pro",
+        "480p",
+        5,
+        "9:16",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 4,
+      "type": "FablunH3ProSwap",
+      "pos": [420, 260],
+      "size": [440, 490],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "title": "2. Fablun H3 Pro Product Swap ($0.025/s)",
+      "inputs": [
+        { "name": "ref_image_1", "type": "IMAGE", "link": 1 },
+        { "name": "ref_image_2", "type": "IMAGE", "link": null },
+        { "name": "ref_image_3", "type": "IMAGE", "link": null },
+        { "name": "ref_image_4", "type": "IMAGE", "link": null },
+        { "name": "video_frames", "type": "IMAGE", "link": null }
+      ],
+      "outputs": [
+        { "name": "video_path", "type": "STRING", "links": [2], "slot_index": 0 },
+        { "name": "task_id", "type": "STRING", "links": null, "slot_index": 1 },
+        { "name": "metadata_json", "type": "STRING", "links": null, "slot_index": 2 }
+      ],
+      "properties": { "Node name for S&R": "FablunH3ProSwap" },
+      "widgets_values": [
+        "source-product-demo.mp4",
+        "object_swap",
+        "480p",
+        5,
+        "9:16",
+        "handheld bottle",
+        "Replace the handheld bottle with <Picture 1>, strictly preserving natural hand grip, finger occlusion, specular highlights, camera motion, and studio lighting.",
+        true,
+        -1,
+        "fixed",
+        "",
+        "ecommerce_swaps",
+        24,
+        600
+      ]
+    },
+    {
+      "id": 5,
+      "type": "FablunExtractLastFrame",
+      "pos": [920, 260],
+      "size": [380, 150],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "title": "3. Extract Swapped Verification Frame",
+      "inputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "link": 2,
+          "widget": { "name": "video_path" }
+        }
+      ],
+      "outputs": [
+        { "name": "frame_image", "type": "IMAGE", "links": [3, 4], "slot_index": 0 },
+        { "name": "frame_path", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunExtractLastFrame" },
+      "widgets_values": ["", "last", "ecommerce_swaps"]
+    },
+    {
+      "id": 6,
+      "type": "PreviewImage",
+      "pos": [920, 450],
+      "size": [380, 260],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "title": "Preview Swapped Frame",
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 3 }
+      ],
+      "properties": { "Node name for S&R": "PreviewImage" }
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [920, 750],
+      "size": [380, 120],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "title": "Save Verification Frame PNG",
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 4 }
+      ],
+      "properties": { "Node name for S&R": "SaveImage" },
+      "widgets_values": ["fablun_ecom_swap_preview"]
+    },
+    {
+      "id": 8,
+      "type": "Note",
+      "pos": [420, 780],
+      "size": [440, 110],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "title": "Pro Tips (Multi-Angle & RunningHub)",
+      "properties": { "text": "" },
+      "widgets_values": [
+        "• Add a 2nd/3rd product angle to ref_image_2..4 for crisp logos & back labels.\n• Using VHS_LoadVideo / RunningHub video loader? Wire its IMAGE output into video_frames and leave video_path blank.\n• Failed or cancelled runs are 100% auto-refunded by Fablun."
+      ],
+      "color": "#233",
+      "bgcolor": "#16202a"
+    }
+  ],
+  "links": [
+    [1, 2, 0, 4, 0, "IMAGE"],
+    [2, 4, 0, 5, 0, "STRING"],
+    [3, 5, 0, 6, 0, "IMAGE"],
+    [4, 5, 0, 7, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Inputs (SKU Photo + Cost Check)",
+      "bounding": [20, 230, 360, 660],
+      "color": "#3f789e"
+    },
+    {
+      "title": "Fablun H3 Pro Object Swap (BYOK)",
+      "bounding": [400, 230, 480, 680],
+      "color": "#a1309b"
+    },
+    {
+      "title": "Output Verification & Preview",
+      "bounding": [900, 230, 420, 660],
+      "color": "#2a7b4f"
+    }
+  ],
+  "config": {},
+  "extra": {
+    "fablun_template": {
+      "id": "01_ecommerce_product_swap",
+      "version": "0.2.0",
+      "pricing_usd_5s_480p": 0.125
+    }
+  },
+  "version": 0.4
+}

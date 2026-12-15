@@ -1,0 +1,227 @@
+{
+  "last_node_id": 9,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [40, 40],
+      "size": [1280, 170],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "Fablun H3 Pro — Character Swap with Locked Motion & Audio (BYOK · $0.125 / 5s)",
+      "properties": { "text": "" },
+      "widgets_values": [
+        "VIRAL CHARACTER SWAP — LOCK EXACT MOTION, CAMERA & AUDIO\n• Replace the hero person/mascot in any real dance, UGC, or commercial video with your custom character while preserving choreography, camera work, lighting, and audio.\n• BYOK Direct Pricing: $0.025/s ($0.125/5s 480p | $0.26/5s 720p) — 12-18x cheaper than fal Recast, zero Comfy Credits fee.\n• 3-Step Quickstart:\n  1) Get your BYOK key at https://fablun.com/console#keys?ref=comfyui-char-swap (set FABLUN_API_KEY or paste into api_key).\n  2) Put reference-motion.mp4 in ComfyUI/input/ (or paste an https:// MP4 URL into video_path, or connect video_frames).\n  3) Upload your character image in Node 1 and click Queue Prompt."
+      ],
+      "color": "#1e293b",
+      "bgcolor": "#0f172a"
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [40, 260],
+      "size": [320, 340],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "title": "1. Load Character Reference (<Picture 1>)",
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [1], "slot_index": 0 },
+        { "name": "MASK", "type": "MASK", "links": null }
+      ],
+      "properties": { "Node name for S&R": "LoadImage" },
+      "widgets_values": ["character-front.png", "image"]
+    },
+    {
+      "id": 3,
+      "type": "FablunQuoteModel",
+      "pos": [40, 650],
+      "size": [320, 220],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "title": "Optional: Live Cost Quote ($0.125)",
+      "outputs": [
+        { "name": "estimated_usd", "type": "FLOAT", "links": null, "slot_index": 0 },
+        { "name": "quote_json", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunQuoteModel" },
+      "widgets_values": [
+        "h3-pro",
+        "480p",
+        5,
+        "9:16",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 4,
+      "type": "FablunH3ProSwap",
+      "pos": [420, 260],
+      "size": [440, 490],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "title": "2. Fablun H3 Pro Character Swap (Lock Motion)",
+      "inputs": [
+        { "name": "ref_image_1", "type": "IMAGE", "link": 1 },
+        { "name": "ref_image_2", "type": "IMAGE", "link": null },
+        { "name": "ref_image_3", "type": "IMAGE", "link": null },
+        { "name": "ref_image_4", "type": "IMAGE", "link": null },
+        { "name": "video_frames", "type": "IMAGE", "link": null }
+      ],
+      "outputs": [
+        { "name": "video_path", "type": "STRING", "links": [2, 3], "slot_index": 0 },
+        { "name": "task_id", "type": "STRING", "links": null, "slot_index": 1 },
+        { "name": "metadata_json", "type": "STRING", "links": null, "slot_index": 2 }
+      ],
+      "properties": { "Node name for S&R": "FablunH3ProSwap" },
+      "widgets_values": [
+        "reference-motion.mp4",
+        "character_swap",
+        "480p",
+        5,
+        "9:16",
+        "",
+        "Replace the main subject with the character from <Picture 1>, locking exact body choreography, facial expression timing, camera movement, lighting, and audio.",
+        true,
+        -1,
+        "fixed",
+        "",
+        "character_swaps",
+        24,
+        600
+      ]
+    },
+    {
+      "id": 5,
+      "type": "FablunExtractLastFrame",
+      "pos": [920, 260],
+      "size": [400, 140],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "title": "3a. Extract Opening Frame (Identity Check)",
+      "inputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "link": 2,
+          "widget": { "name": "video_path" }
+        }
+      ],
+      "outputs": [
+        { "name": "frame_image", "type": "IMAGE", "links": [4], "slot_index": 0 },
+        { "name": "frame_path", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunExtractLastFrame" },
+      "widgets_values": ["", "first", "character_swaps"]
+    },
+    {
+      "id": 6,
+      "type": "PreviewImage",
+      "pos": [920, 430],
+      "size": [400, 210],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "title": "Preview Opening Frame",
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 4 }
+      ],
+      "properties": { "Node name for S&R": "PreviewImage" }
+    },
+    {
+      "id": 7,
+      "type": "FablunExtractLastFrame",
+      "pos": [920, 670],
+      "size": [400, 140],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "title": "3b. Extract Ending Frame (Continuity Check)",
+      "inputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "link": 3,
+          "widget": { "name": "video_path" }
+        }
+      ],
+      "outputs": [
+        { "name": "frame_image", "type": "IMAGE", "links": [5], "slot_index": 0 },
+        { "name": "frame_path", "type": "STRING", "links": null, "slot_index": 1 }
+      ],
+      "properties": { "Node name for S&R": "FablunExtractLastFrame" },
+      "widgets_values": ["", "last", "character_swaps"]
+    },
+    {
+      "id": 8,
+      "type": "SaveImage",
+      "pos": [920, 840],
+      "size": [400, 110],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "title": "Save Final Frame Snapshot",
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 5 }
+      ],
+      "properties": { "Node name for S&R": "SaveImage" },
+      "widgets_values": ["fablun_char_swap_end"]
+    },
+    {
+      "id": 9,
+      "type": "Note",
+      "pos": [420, 780],
+      "size": [440, 150],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "title": "Identity Consistency & 720p Upgrade Tips",
+      "properties": { "text": "" },
+      "widgets_values": [
+        "• Front + side/outfit sheets: connect a 2nd LoadImage to ref_image_2 for rock-solid face & wardrobe lock across turns.\n• Switch resolution to 720p ($0.26/5s) for close-up talking-head ads.\n• Output MP4 is saved to ComfyUI/output/fablun/character_swaps/<task_id>.mp4."
+      ],
+      "color": "#233",
+      "bgcolor": "#16202a"
+    }
+  ],
+  "links": [
+    [1, 2, 0, 4, 0, "IMAGE"],
+    [2, 4, 0, 5, 0, "STRING"],
+    [3, 4, 0, 7, 0, "STRING"],
+    [4, 5, 0, 6, 0, "IMAGE"],
+    [5, 7, 0, 8, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Character Sheet & Quote",
+      "bounding": [20, 230, 360, 660],
+      "color": "#3f789e"
+    },
+    {
+      "title": "H3 Pro Motion-Locked Character Swap",
+      "bounding": [400, 230, 480, 720],
+      "color": "#a1309b"
+    },
+    {
+      "title": "Start / End Frame Verification",
+      "bounding": [900, 230, 440, 740],
+      "color": "#2a7b4f"
+    }
+  ],
+  "config": {},
+  "extra": {
+    "fablun_template": {
+      "id": "02_character_swap_lock_motion",
+      "version": "0.2.0",
+      "pricing_usd_5s_480p": 0.125
+    }
+  },
+  "version": 0.4
+}
